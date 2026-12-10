@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Birlashtirish Boshqotirmasi — Merge Puzzle</title>
+  <style>
+    :root {
+      --bg-page: #0f172a;
+      --bg-card: #1e293b;
+      --bg-board: #0b1120;
+      --bg-cell: #162033;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 184, 0.16);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg-page) 58%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(30, 41, 59, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .title-group h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .title-group p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .scores {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .score-box {
+      background: var(--bg-board);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      min-width: 78px;
+      text-align: center;
+    }
+
+    .score-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .score-value {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--text-main);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-board);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #061322;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-board);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: rgba(56, 189, 248, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #061322;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--bg-board);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .grid-bg {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      gap: 10px;
+    }
+
+    .cell-bg {
+      background: var(--bg-cell);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .tiles-layer {
+      position: absolute;
+      inset: 12px;
+    }
+
+    .tile {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      font-weight: 800;
+      transition: transform 0.13s ease-out;
+      will-change: transform;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .tile-inner {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: inherit;
+    }
+
+    .tile-new .tile-inner {
+      animation: popIn 0.18s ease-out;
+    }
+
+    .tile-merged .tile-inner {
+      animation: pulseMerge 0.2s ease-out;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.35); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes pulseMerge {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    /* Tile color palette */
+    .v-2    { background: #e2e8f0; color: #0f172a; }
+    .v-4    { background: #bae6fd; color: #0c4a6e; }
+    .v-8    { background: #7dd3fc; color: #082f49; }
+    .v-16   { background: #38bdf8; color: #041d31; }
+    .v-32   { background: #34d399; color: #052e16; }
+    .v-64   { background: #10b981; color: #ecfdf5; }
+    .v-128  { background: #fbbf24; color: #451a03; box-shadow: 0 0 18px rgba(251, 191, 36, 0.35); }
+    .v-256  { background: #f59e0b; color: #fffbeb; box-shadow: 0 0 20px rgba(245, 158, 11, 0.42); }
+    .v-512  { background: #fb7185; color: #fff1f2; box-shadow: 0 0 22px rgba(251, 113, 133, 0.45); }
+    .v-1024 { background: #c084fc; color: #faf5ff; box-shadow: 0 0 24px rgba(192, 132, 252, 0.5); }
+    .v-2048 { background: linear-gradient(135deg, #f43f5e, #f59e0b, #38bdf8); color: #ffffff; box-shadow: 0 0 28px rgba(244, 63, 94, 0.55); }
+    .v-super{ background: linear-gradient(135deg, #6366f1, #ec4899); color: #ffffff; box-shadow: 0 0 30px rgba(236, 72, 153, 0.6); }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.84);
+      backdrop-filter: blur(5px);
+      border-radius: var(--radius-md);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 10;
+    }
+
+    .overlay.show {
+      display: flex;
+    }
+
+    .overlay h2 {
+      font-size: 1.55rem;
+      margin-bottom: 8px;
+    }
+
+    .overlay p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      max-width: 300px;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    .overlay-btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .dpad {
+      margin-top: 14px;
+      display: none;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .dpad-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-board);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dpad-btn:active {
+      background: var(--accent);
+      color: #061322;
+    }
+
+    .dpad-up    { grid-column: 2; grid-row: 1; }
+    .dpad-left  { grid-column: 1; grid-row: 2; }
+    .dpad-down  { grid-column: 2; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+
+    .footer-help {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .dpad {
+        display: grid;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .app {
+        padding: 15px;
+      }
+      .header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .scores {
+        justify-content: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="title-group">
+        <h1>Birlashtirish Boshqotirmasi</h1>
+        <p>Bir xil sonlarni surib birlashtiring va <strong>2048</strong> ga yetishga harakat qiling!</p>
+      </div>
+      <div class="scores">
+        <div class="score-box">
+          <div class="score-label">Ball</div>
+          <div class="score-value" id="score">0</div>
+        </div>
+        <div class="score-box">
+          <div class="score-label">Rekord</div>
+          <div class="score-value" id="best-score">0</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="mode-switch" role="group" aria-label="Maydon o'lchami">
+        <button class="mode-btn active" data-size="4" id="size-4">4×4</button>
+        <button class="mode-btn" data-size="5" id="size-5">5×5</button>
+      </div>
+      <div class="actions">
+        <button class="btn" id="undo-btn" title="Ortga qaytarish (Z)" disabled>↩ Ortga</button>
+        <button class="btn" id="sound-btn" title="Ovozni yoqish/o'chirish">🔊 Ovoz</button>
+        <button class="btn btn-primary" id="new-game-btn">Yangi o'yin</button>
+      </div>
+    </div>
+
+    <div class="board-wrapper" id="board-wrapper">
+      <div class="grid-bg" id="grid-bg"></div>
+      <div class="tiles-layer" id="tiles-layer"></div>
+
+      <div class="overlay" id="overlay">
+        <h2 id="overlay-title">Tabriklaymiz!</h2>
+        <p id="overlay-text">Siz 2048 katakchasini hosil qildingiz. Davom etasizmi yoki yangi o'yin boshlaysizmi?</p>
+        <div class="overlay-btns">
+          <button class="btn btn-primary" id="continue-btn">Davom etish</button>
+          <button class="btn" id="restart-btn">Qayta boshlash</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dpad" aria-label="Yo'nalish tugmalari">
+      <button class="dpad-btn dpad-up" data-dir="up" aria-label="Yuqoriga">↑</button>
+      <button class="dpad-btn dpad-left" data-dir="left" aria-label="Chapga">←</button>
+      <button class="dpad-btn dpad-down" data-dir="down" aria-label="Pastga">↓</button>
+      <button class="dpad-btn dpad-right" data-dir="right" aria-label="O'ngga">→</button>
+    </div>
+
+    <div class="footer-help">
+      <span>⌨️ Strelkalar yoki WASD • 📱 Barmoq bilan suring</span>
+      <span id="status-note">Holat saqlanmoqda</span>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "merge_puzzle_uz_v1";
+      let nextTileId = 1;
+
+      const state = {
+        size: 4,
+        grid: [],
+        score: 0,
+        bestScore: 0,
+        won: false,
+        keepPlaying: false,
+        soundEnabled: true,
+        history: []
+      };
+
+      const el = {
+        score: document.getElementById("score"),
+        bestScore: document.getElementById("best-score"),
+        gridBg: document.getElementById("grid-bg"),
+        tilesLayer: document.getElementById("tiles-layer"),
+        boardWrapper: document.getElementById("board-wrapper"),
+        overlay: document.getElementById("overlay"),
+        overlayTitle: document.getElementById("overlay-title"),
+        overlayText: document.getElementById("overlay-text"),
+        continueBtn: document.getElementById("continue-btn"),
+        restartBtn: document.getElementById("restart-btn"),
+        newGameBtn: document.getElementById("new-game-btn"),
+        undoBtn: document.getElementById("undo-btn"),
+        soundBtn: document.getElementById("sound-btn"),
+        size4Btn: document.getElementById("size-4"),
+        size5Btn: document.getElementById("size-5"),
+        statusNote: document.getElementById("status-note")
+      };
+
+      // Web Audio sound effects (zero external dependencies)
+      let audioCtx = null;
+      function playTone(freq, duration = 0.09, type = "sine", gainVal = 0.08) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      function createEmptyGrid(size) {
+        return Array.from({ length: size }, () => Array(size).fill(null));
+      }
+
+      function cloneGrid(grid) {
+        return grid.map(row =>
+          row.map(tile => (tile ? { id: tile.id, value: tile.value, isNew: false, merged: false } : null))
+        );
+      }
+
+      function saveState() {
+        try {
+          const payload = {
+            size: state.size,
+            grid: state.grid,
+            score: state.score,
+            bestScore: state.bestScore,
+            won: state.won,
+            keepPlaying: state.keepPlaying,
+            soundEnabled: state.soundEnabled,
+            nextTileId
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          el.statusNote.textContent = "Saqlandi";
+        } catch (_) {
+          el.statusNote.textContent = "Saqlash imkonsiz";
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.grid) || ![4, 5].includes(parsed.size)) return false;
+          state.size = parsed.size;
+          state.grid = parsed.grid;
+          state.score = Number(parsed.score) || 0;
+          state.bestScore = Number(parsed.bestScore) || 0;
+          state.won = Boolean(parsed.won);
+          state.keepPlaying = Boolean(parsed.keepPlaying);
+          state.soundEnabled = parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : true;
+          nextTileId = Number(parsed.nextTileId) || 100;
+          state.history = [];
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function buildBackgroundGrid() {
+        el.gridBg.style.gridTemplateColumns = `repeat(${state.size}, 1fr)`;
+        el.gridBg.style.gridTemplateRows = `repeat(${state.size}, 1fr)`;
+        const gap = state.size === 4 ? 10 : 8;
+        el.gridBg.style.gap = `${gap}px`;
+        el.gridBg.innerHTML = "";
+        for (let i = 0; i < state.size * state.size; i++) {
+          const cell = document.createElement("div");
+          cell.className = "cell-bg";
+          el.gridBg.appendChild(cell);
+        }
+      }
+
+      function getEmptyCells() {
+        const empty = [];
+        for (let r = 0; r < state.size; r++) {
+          for (let c = 0; c < state.size; c++) {
+            if (!state.grid[r][c]) empty.push({ r, c });
+          }
+        }
+        return empty;
+      }
+
+      function spawnRandomTile() {
+        const empty = getEmptyCells();
+        if (!empty.length) return false;
+        const { r, c } = empty[Math.floor(Math.random() * empty.length)];
+        const value = Math.random() < 0.9 ? 2 : 4;
+        state.grid[r][c] = {
+          id: nextTileId++,
+          value,
+          isNew: true,
+          merged: false
+        };
+        return true;
+      }
+
+      function startNewGame(size = state.size) {
+        state.size = size;
+        state.grid = createEmptyGrid(size);
+        state.score = 0;
+        state.won = false;
+        state.keepPlaying = false;
+        state.history = [];
+        buildBackgroundGrid();
+        spawnRandomTile();
+        spawnRandomTile();
+        hideOverlay();
+        updateModeButtons();
+        render();
+        saveState();
+      }
+
+      function updateModeButtons() {
+        el.size4Btn.classList.toggle("active", state.size === 4);
+        el.size5Btn.classList.toggle("active", state.size === 5);
+        el.soundBtn.textContent = state.soundEnabled ? "🔊 Ovoz" : "🔇 Ovoz";
+        el.undoBtn.disabled = state.history.length === 0;
+      }
+
+      function getTileValueClass(val) {
+        if ([2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048].includes(val)) {
+          return `v-${val}`;
+        }
+        return "v-super";
+      }
+
+      function getFontSize(val, tileSize) {
+        const digits = String(val).length;
+        const base = state.size === 4 ? tileSize * 0.42 : tileSize * 0.38;
+        if (digits <= 2) return `${Math.round(base)}px`;
+        if (digits === 3) return `${Math.round(base * 0.82)}px`;
+        if (digits === 4) return `${Math.round(base * 0.66)}px`;
+        return `${Math.round(base * 0.54)}px`;
+      }
+
+      function render() {
+        el.score.textContent = state.score;
+        el.bestScore.textContent = state.bestScore;
+        el.undoBtn.disabled = state.history.length === 0;
+
+        const layerRect = el.tilesLayer.getBoundingClientRect();
+        const width = layerRect.width || el.boardWrapper.clientWidth - 24;
+        const gap = state.size === 4 ? 10 : 8;
+        const tileSize = (width - gap * (state.size - 1)) / state.size;
+
+        el.tilesLayer.innerHTML = "";
+
+        for (let r = 0; r < state.size; r++) {
+          for (let c = 0; c < state.size; c++) {
+            const tile = state.grid[r][c];
+            if (!tile) continue;
+
+            const x = c * (tileSize + gap);
+            const y = r * (tileSize + gap);
+
+            const tileEl = document.createElement("div");
+            tileEl.className = `tile ${getTileValueClass(tile.value)}`;
+            if (tile.isNew) tileEl.classList.add("tile-new");
+            if (tile.merged) tileEl.classList.add("tile-merged");
+
+            tileEl.style.width = `${tileSize}px`;
+            tileEl.style.height = `${tileSize}px`;
+            tileEl.style.transform = `translate(${x}px, ${y}px)`;
+
+            const inner = document.createElement("div");
+            inner.className = "tile-inner";
+            inner.style.fontSize = getFontSize(tile.value, tileSize);
+            inner.textContent = tile.value;
+
+            tileEl.appendChild(inner);
+            el.tilesLayer.appendChild(tileEl);
+
+            // Reset transient flags after rendering
+            tile.isNew = false;
+            tile.merged = false;
+          }
+        }
+      }
+
+      function canMoveAny() {
+        if (getEmptyCells().length > 0) return true;
+        for (let r = 0; r < state.size; r++) {
+          for (let c = 0; c < state.size; c++) {
+            const curr = state.grid[r][c];
+            if (!curr) continue;
+            if (r + 1 < state.size && state.grid[r + 1][c] && state.grid[r + 1][c].value === curr.value) {
+              return true;
+            }
+            if (c + 1 < state.size && state.grid[r][c + 1] && state.grid[r][c + 1].value === curr.value) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function showOverlay(title, text, showContinue) {
+        el.overlayTitle.textContent = title;
+        el.overlayText.textContent = text;
+        el.continueBtn.style.display = showContinue ? "inline-flex" : "none";
+        el.overlay.classList.add("show");
+      }
+
+      function hideOverlay() {
+        el.overlay.classList.remove("show");
+      }
+
+      function move(direction) {
+        if (el.overlay.classList.contains("show")) return;
+
+        const prevSnapshot = {
+          grid: cloneGrid(state.grid),
+          score: state.score,
+          won: state.won,
+          keepPlaying: state.keepPlaying
+        };
+
+        const size = state.size;
+        const nextGrid = createEmptyGrid(size);
+        let moved = false;
+        let mergedAny = false;
+        let gainedScore = 0;
+        let hit2048 = false;
+
+        const vectors = {
+          up:    { dr: -1, dc: 0 },
+          down:  { dr: 1,  dc: 0 },
+          left:  { dr: 0,  dc: -1 },
+          right: { dr: 0,  dc: 1 }
+        };
+        const vec = vectors[direction];
+        if (!vec) return;
+
+        const rows = Array.from({ length: size }, (_, i) => i);
+        const cols = Array.from({ length: size }, (_, i) => i);
+        if (direction === "down") rows.reverse();
+        if (direction === "right") cols.reverse();
+
+        const mergedPositions = new Set();
+
+        for (const r of rows) {
+          for (const c of cols) {
+            const tile = state.grid[r][c];
+            if (!tile) continue;
+
+            let curR = r;
+            let curC = c;
+
+            while (true) {
+              const targetR = curR + vec.dr;
+              const targetC = curC + vec.dc;
+              if (targetR < 0 || targetR >= size || targetC < 0 || targetC >= size) break;
+
+              const occupant = nextGrid[targetR][targetC];
+              if (!occupant) {
+                curR = targetR;
+                curC = targetC;
+              } else if (
+                occupant.value === tile.value &&
+                !mergedPositions.has(`${targetR},${targetC}`)
+              ) {
+                curR = targetR;
+                curC = targetC;
+                break;
+              } else {
+                break;
+              }
+            }
+
+            const existing = nextGrid[curR][curC];
+            if (existing && existing.value === tile.value && !mergedPositions.has(`${curR},${curC}`)) {
+              const combinedVal = existing.value * 2;
+              nextGrid[curR][curC] = {
+                id: tile.id,
+                value: combinedVal,
+                isNew: false,
+                merged: true
+              };
+              mergedPositions.add(`${curR},${curC}`);
+              gainedScore += combinedVal;
+              mergedAny = true;
+              moved = true;
+              if (combinedVal === 2048) hit2048 = true;
+            } else {
+              nextGrid[curR][curC] = {
+                id: tile.id,
+                value: tile.value,
+                isNew: false,
+                merged: false
+              };
+              if (curR !== r || curC !== c) moved = true;
+            }
+          }
+        }
+
+        if (!moved) return;
+
+        state.history.push(prevSnapshot);
+        if (state.history.length > 25) state.history.shift();
+
+        state.grid = nextGrid;
+        state.score += gainedScore;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+        }
+
+        spawnRandomTile();
+        updateModeButtons();
+        render();
+        saveState();
+
+        if (mergedAny) {
+          playTone(hit2048 ? 660 : 440, hit2048 ? 0.18 : 0.1, "triangle", 0.09);
+        } else {
+          playTone(250, 0.06, "sine", 0.05);
+        }
+
+        if (hit2048 && !state.won && !state.keepPlaying) {
+          state.won = true;
+          saveState();
+          setTimeout(() => {
+            showOverlay(
+              "🎉 Tabriklaymiz!",
+              "Siz 2048 katakchasiga yetdingiz! O'yinni davom ettirasizmi yoki yangidan boshlaysizmi?",
+              true
+            );
+          }, 160);
+          return;
+        }
+
+        if (!canMoveAny()) {
+          playTone(170, 0.24, "sawtooth", 0.07);
+          setTimeout(() => {
+            showOverlay(
+              "O'yin tugadi",
+              `Yakuniy hisobingiz: ${state.score} ball. Yana bir bor urinib ko'ring!`,
+              false
+            );
+          }, 180);
+        }
+      }
+
+      function undoMove() {
+        if (!state.history.length) return;
+        const last = state.history.pop();
+        state.grid = last.grid;
+        state.score = last.score;
+        state.won = last.won;
+        state.keepPlaying = last.keepPlaying;
+        hideOverlay();
+        updateModeButtons();
+        render();
+        saveState();
+        playTone(320, 0.07, "sine", 0.05);
+      }
+
+      // Keyboard controls
+      window.addEventListener("keydown", e => {
+        const keyMap = {
+          ArrowUp: "up",
+          w: "up",
+          W: "up",
+          ArrowDown: "down",
+          s: "down",
+          S: "down",
+          ArrowLeft: "left",
+          a: "left",
+          A: "left",
+          ArrowRight: "right",
+          d: "right",
+          D: "right"
+        };
+        if (keyMap[e.key]) {
+          e.preventDefault();
+          move(keyMap[e.key]);
+        } else if (e.key === "z" || e.key === "Z") {
+          e.preventDefault();
+          undoMove();
+        }
+      });
+
+      // Touch swipe controls
+      let touchStartX = 0;
+      let touchStartY = 0;
+      el.boardWrapper.addEventListener(
+        "touchstart",
+        e => {
+          if (e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        },
+        { passive: true }
+      );
+
+      el.boardWrapper.addEventListener(
+        "touchend",
+        e => {
+          if (!e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          const threshold = 26;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return;
+          if (Math.abs(dx) > Math.abs(dy)) {
+            move(dx > 0 ? "right" : "left");
+          } else {
+            move(dy > 0 ? "down" : "up");
+          }
+        },
+        { passive: true }
+      );
+
+      // Button events
+      document.querySelectorAll(".dpad-btn").forEach(btn => {
+        btn.addEventListener("click", () => move(btn.dataset.dir));
+      });
+
+      el.size4Btn.addEventListener("click", () => {
+        if (state.size !== 4) startNewGame(4);
+      });
+
+      el.size5Btn.addEventListener("click", () => {
+        if (state.size !== 5) startNewGame(5);
+      });
+
+      el.newGameBtn.addEventListener("click", () => startNewGame(state.size));
+      el.restartBtn.addEventListener("click", () => startNewGame(state.size));
+      el.continueBtn.addEventListener("click", () => {
+        state.keepPlaying = true;
+        hideOverlay();
+        saveState();
+      });
+
+      el.undoBtn.addEventListener("click", undoMove);
+      el.soundBtn.addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        updateModeButtons();
+        saveState();
+      });
+
+      window.addEventListener("resize", render);
+
+      // Init
+      if (loadState()) {
+        buildBackgroundGrid();
+        updateModeButtons();
+        render();
+      } else {
+        startNewGame(4);
+      }
+    })();
+  </script>
+</body>
+</html>
